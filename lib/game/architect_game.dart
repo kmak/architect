@@ -68,6 +68,28 @@ class ArchitectGame extends FlameGame
     onStateChanged?.call();
   }
 
+  @override
+  void onTapDown(TapDownEvent event) {
+    // Tap on an edge to remove it (only when not simulating)
+    if (isSimulating) return;
+
+    const hitThreshold = 12.0;
+    SystemEdge? closest;
+    double closestDist = double.infinity;
+
+    for (final edge in edgeComponents.values) {
+      final dist = edge.distanceTo(event.canvasPosition);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closest = edge;
+      }
+    }
+
+    if (closest != null && closestDist < hitThreshold) {
+      removeEdgeById(closest.data.id);
+    }
+  }
+
   // -- Public API for Flutter overlay --
 
   bool get isSimulating => simulation.state.running;
@@ -126,6 +148,13 @@ class ArchitectGame extends FlameGame
     final component = SystemNode(data: data);
     nodeComponents[id] = component;
     add(component);
+    onStateChanged?.call();
+  }
+
+  void removeEdgeById(String id) {
+    graph.removeEdge(id);
+    final comp = edgeComponents.remove(id);
+    comp?.removeFromParent();
     onStateChanged?.call();
   }
 

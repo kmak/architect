@@ -35,6 +35,17 @@ class SystemEdge extends Component with HasGameReference<ArchitectGame> {
     );
   }
 
+  /// Minimum distance from a point to the bezier curve (sampled).
+  double distanceTo(Vector2 point) {
+    double minDist = double.infinity;
+    for (int i = 0; i <= 20; i++) {
+      final p = pointAt(i / 20);
+      final d = (p - point).length;
+      if (d < minDist) minDist = d;
+    }
+    return minDist;
+  }
+
   @override
   void render(Canvas canvas) {
     final from = _from;
