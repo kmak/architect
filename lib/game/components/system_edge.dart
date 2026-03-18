@@ -64,7 +64,9 @@ class SystemEdge extends Component with HasGameReference<ArchitectGame> {
       ..quadraticBezierTo(control.x, control.y, end.x, end.y);
 
     final paint = Paint()
-      ..color = GameConstants.edgeColor
+      ..color = data.draining
+          ? const Color(0x44FF5252)
+          : GameConstants.edgeColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     canvas.drawPath(path, paint);

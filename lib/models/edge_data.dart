@@ -17,6 +17,11 @@ class EdgeData {
   final String fromId;
   final String toId;
 
+  /// When true, no new packets will be routed here. Removed once drained.
+  bool draining = false;
+
+  bool get isEmpty => packets.isEmpty && responses.isEmpty;
+
   /// In-flight request packets (from→to).
   final List<Packet> packets = [];
 

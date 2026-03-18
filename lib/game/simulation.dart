@@ -162,7 +162,7 @@ class SimulationEngine {
     final node = graph.nodes[nodeId];
     if (node == null) return;
 
-    final outEdges = graph.edgesFrom(nodeId);
+    final outEdges = graph.activeEdgesFrom(nodeId);
     if (outEdges.isEmpty) {
       if (node.type == NodeType.db || node.type == NodeType.cache) {
         _startResponse(path, reqType);

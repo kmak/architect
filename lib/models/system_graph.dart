@@ -26,6 +26,11 @@ class SystemGraph {
     return edges.where((e) => e.fromId == nodeId).toList();
   }
 
+  /// Active (non-draining) outgoing edges — used for routing new packets.
+  List<EdgeData> activeEdgesFrom(String nodeId) {
+    return edges.where((e) => e.fromId == nodeId && !e.draining).toList();
+  }
+
   List<EdgeData> edgesTo(String nodeId) {
     return edges.where((e) => e.toId == nodeId).toList();
   }

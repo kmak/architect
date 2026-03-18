@@ -65,7 +65,20 @@ class ArchitectGame extends FlameGame
   void update(double dt) {
     super.update(dt);
     simulation.update(dt);
+    _cleanupDrainedEdges();
     onStateChanged?.call();
+  }
+
+  void _cleanupDrainedEdges() {
+    final toRemove = graph.edges
+        .where((e) => e.draining && e.isEmpty)
+        .map((e) => e.id)
+        .toList();
+    for (final id in toRemove) {
+      graph.removeEdge(id);
+      final comp = edgeComponents.remove(id);
+      comp?.removeFromParent();
+    }
   }
 
   @override
@@ -152,9 +165,18 @@ class ArchitectGame extends FlameGame
   }
 
   void removeEdgeById(String id) {
-    graph.removeEdge(id);
-    final comp = edgeComponents.remove(id);
-    comp?.removeFromParent();
+    final edge = graph.edges.where((e) => e.id == id).firstOrNull;
+    if (edge == null) return;
+
+    if (edge.isEmpty) {
+      // No in-flight packets — remove immediately
+      graph.removeEdge(id);
+      final comp = edgeComponents.remove(id);
+      comp?.removeFromParent();
+    } else {
+      // Mark as draining — will be cleaned up once packets finish
+      edge.draining = true;
+    }
     onStateChanged?.call();
   }
 
