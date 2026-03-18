@@ -14,6 +14,7 @@ abstract final class GameConstants {
   // Simulation
   static const double healthDecayRate = 0.3; // per second when overloaded
   static const double healthRecoveryRate = 0.2; // per second when under capacity
+  static const double queueTimeout = 10.0; // seconds before a queued request bursts
   // Cache
   static const double cacheWarmRate = 0.05; // warmth gained per read request
   static const double cacheInvalidateRate = 0.3; // warmth lost per write request

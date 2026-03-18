@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../models/constants.dart';
 import '../models/edge_data.dart';
+import '../models/node_data.dart';
 import '../models/node_type.dart';
 import '../models/request_type.dart';
 import '../models/system_graph.dart';
@@ -18,8 +19,10 @@ class SimulationState {
   bool slaBreached = false;
   double speed = 1.0;
 
+  int get totalResolved => totalDelivered + totalDropped;
+
   double get successRate =>
-      totalSpawned == 0 ? 1.0 : totalDelivered / totalSpawned;
+      totalResolved == 0 ? 1.0 : totalDelivered / totalResolved;
 
   int get score => totalDelivered;
 }
@@ -78,6 +81,7 @@ class SimulationEngine {
     for (final node in graph.nodes.values) {
       node.currentLoad = 0;
       node.health = 1.0;
+      node.queue.clear();
     }
     for (final edge in graph.edges) {
       edge.packets.clear();
@@ -123,6 +127,7 @@ class SimulationEngine {
     _resetLoads();
     _spawnPackets(effectiveDt);
     _movePackets(effectiveDt);
+    _processQueues(effectiveDt);
     _updateHealth(effectiveDt);
   }
 
@@ -172,8 +177,9 @@ class SimulationEngine {
       return;
     }
 
-    if (node.isDroppingPackets) {
-      state.totalDropped += 1;
+    // Queue request if node is overloaded
+    if (node.isOverloaded) {
+      node.queue.add(QueuedRequest(type: reqType, path: path));
       return;
     }
 
@@ -299,6 +305,32 @@ class SimulationEngine {
         } else {
           state.totalDelivered += 1;
         }
+      }
+    }
+  }
+
+  void _processQueues(double dt) {
+    for (final node in graph.nodes.values) {
+      if (node.queue.isEmpty) continue;
+
+      // Age all queued requests
+      for (final req in node.queue) {
+        req.waitTime += dt;
+      }
+
+      // Burst requests that have waited too long
+      final burst = node.queue
+          .where((r) => r.waitTime >= GameConstants.queueTimeout)
+          .toList();
+      for (final req in burst) {
+        node.queue.remove(req);
+        state.totalDropped += 1;
+      }
+
+      // Process queued requests if node has capacity
+      while (node.queue.isNotEmpty && !node.isOverloaded) {
+        final req = node.queue.removeAt(0);
+        _injectRequest(node.id, req.path, req.type);
       }
     }
   }

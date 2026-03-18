@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
@@ -163,6 +164,32 @@ class SystemNode extends PositionComponent
           warmth * 6.2832, // sweep (warmth × 2π)
           false,
           arcPaint,
+        );
+      }
+    }
+
+    // Queued requests — dots that grow as they wait
+    if (data.queue.isNotEmpty) {
+      final queueCount = data.queue.length;
+      for (int i = 0; i < queueCount && i < 12; i++) {
+        final req = data.queue[i];
+        final t = (req.waitTime / GameConstants.queueTimeout).clamp(0.0, 1.0);
+        // Grow from 3px to 8px, fade from yellow to red
+        final dotRadius = 3.0 + t * 5.0;
+        final dotColor = Color.lerp(
+          req.type.color,
+          const Color(0xFFFF1744),
+          t,
+        )!;
+        // Spread around the top of the node
+        final angle = -1.5708 + (i - queueCount / 2) * 0.4;
+        final orbitRadius = radius + dotRadius + 4;
+        final dx = center.dx + orbitRadius * cos(angle);
+        final dy = center.dy + orbitRadius * sin(angle);
+        canvas.drawCircle(
+          Offset(dx, dy),
+          dotRadius,
+          Paint()..color = dotColor,
         );
       }
     }
