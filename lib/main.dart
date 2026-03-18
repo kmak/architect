@@ -80,7 +80,7 @@ class _HudOverlayState extends State<_HudOverlay> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xCC000000), Color(0x00000000)],
+                  colors: [Color(0xDDFFFFFF), Color(0x00FFFFFF)],
                 ),
               ),
               child: Row(
@@ -93,7 +93,7 @@ class _HudOverlayState extends State<_HudOverlay> {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: Colors.black87,
                       ),
                     ),
                   ),
@@ -110,7 +110,7 @@ class _HudOverlayState extends State<_HudOverlay> {
                     icon: Icons.speed,
                     label:
                         '${level.spawnRateAt(state.elapsed).toStringAsFixed(1)} req/s',
-                    color: Colors.white54,
+                    color: Colors.black38,
                   ),
                   const SizedBox(width: 16),
                   // Budget
@@ -196,8 +196,9 @@ class _HudOverlayState extends State<_HudOverlay> {
                 padding: const EdgeInsets.all(24),
                 margin: const EdgeInsets.all(48),
                 decoration: BoxDecoration(
-                  color: Colors.black54,
+                  color: Colors.white.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.black12),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -207,7 +208,7 @@ class _HudOverlayState extends State<_HudOverlay> {
                       style: TextStyle(
                         fontSize: 36,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: Colors.black87,
                         letterSpacing: 8,
                       ),
                     ),
@@ -217,7 +218,7 @@ class _HudOverlayState extends State<_HudOverlay> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 16,
-                        color: Colors.white70,
+                        color: Colors.black54,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -225,7 +226,7 @@ class _HudOverlayState extends State<_HudOverlay> {
                       'Drag components from the palette below.\n'
                       'Drag from a node\'s right port to another node\'s left port to connect.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: Colors.white38),
+                      style: TextStyle(fontSize: 13, color: Colors.black38),
                     ),
                   ],
                 ),
@@ -253,7 +254,7 @@ class _Palette extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
-          colors: [Color(0xCC000000), Color(0x00000000)],
+          colors: [Color(0xDDFFFFFF), Color(0x00FFFFFF)],
         ),
       ),
       child: Row(
@@ -352,7 +353,7 @@ class _NodeCard extends StatelessWidget {
                   Text(
                     type.label,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: Colors.black87,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -360,7 +361,7 @@ class _NodeCard extends StatelessWidget {
                   if (statsLine.isNotEmpty)
                     Text(
                       statsLine,
-                      style: const TextStyle(color: Colors.white38, fontSize: 9),
+                      style: const TextStyle(color: Colors.black38, fontSize: 9),
                     ),
                   Text(
                     type.cost > 0 ? '\$${type.cost}' : 'FREE',
@@ -388,7 +389,7 @@ class _StatChip extends StatelessWidget {
   const _StatChip({
     required this.icon,
     required this.label,
-    this.color = Colors.white70,
+    this.color = Colors.black54,
   });
   final IconData icon;
   final String label;
@@ -424,14 +425,14 @@ class _SpeedButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: active ? Colors.white24 : Colors.transparent,
+          color: active ? Colors.black12 : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.white24),
+          border: Border.all(color: Colors.black26),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: active ? Colors.white : Colors.white54,
+            color: active ? Colors.black87 : Colors.black38,
             fontSize: 12,
             fontWeight: FontWeight.bold,
           ),
@@ -458,18 +459,18 @@ class _ActionButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white12,
+          color: Colors.black12,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 18, color: Colors.white),
+            Icon(icon, size: 18, color: Colors.black87),
             const SizedBox(width: 4),
             Text(
               label,
               style: const TextStyle(
-                color: Colors.white,
+                color: Colors.black87,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),

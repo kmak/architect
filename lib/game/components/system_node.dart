@@ -134,7 +134,7 @@ class SystemNode extends PositionComponent
           Rect.fromLTWH(barX, barY, barW, 4),
           const Radius.circular(2),
         ),
-        Paint()..color = Colors.white12,
+        Paint()..color = Colors.black12,
       );
       // Fill
       final fillColor =
@@ -168,7 +168,7 @@ class SystemNode extends PositionComponent
     }
 
     // Ports — drawn at port positions within padded area
-    final portPaint = Paint()..color = Colors.white30;
+    final portPaint = Paint()..color = Colors.black26;
     canvas.drawCircle(
       Offset(inputPort.x, h / 2),
       GameConstants.portRadius,

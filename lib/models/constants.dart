@@ -22,7 +22,7 @@ abstract final class GameConstants {
   static const double paletteHeight = 100;
 
   // Colors
-  static const Color canvasBackground = Color(0xFF1A1A2E);
-  static const Color edgeColor = Color(0x88FFFFFF);
-  static const Color edgeDragColor = Color(0xAAFFFFFF);
+  static const Color canvasBackground = Color(0xFFFFFFFF);
+  static const Color edgeColor = Color(0x88000000);
+  static const Color edgeDragColor = Color(0xAA000000);
 }
