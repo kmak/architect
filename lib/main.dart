@@ -234,9 +234,10 @@ class _Palette extends StatelessWidget {
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
-        children: NodeType.values.map((type) {
-          return _PaletteItem(type: type, game: game);
-        }).toList(),
+        children: NodeType.values
+            .where((type) => type != NodeType.user)
+            .map((type) => _PaletteItem(type: type, game: game))
+            .toList(),
       ),
     );
   }

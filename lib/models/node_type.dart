@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 enum NodeType {
   user(
-    label: 'Users',
+    label: 'Requests',
     cost: 0,
     capacity: double.infinity,
     latencyMs: 0,
     color: Color(0xFFCE93D8),
-    icon: Icons.people,
+    icon: Icons.language,
   ),
   lb(
     label: 'Load Balancer',

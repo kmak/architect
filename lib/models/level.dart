@@ -1,3 +1,20 @@
+import 'node_type.dart';
+
+/// A node placed on the canvas when the level loads.
+class FixedNode {
+  const FixedNode({
+    required this.type,
+    required this.x,
+    required this.y,
+    this.locked = true,
+  });
+
+  final NodeType type;
+  final double x;
+  final double y;
+  final bool locked; // locked nodes can't be moved or deleted
+}
+
 class Level {
   const Level({
     required this.name,
@@ -7,15 +24,17 @@ class Level {
     required this.duration,
     required this.rampUp,
     required this.winCondition,
+    this.fixedNodes = const [],
   });
 
   final String name;
   final String description;
   final int budget;
-  final double spawnRate; // requests per second at full ramp
-  final double duration; // seconds
-  final double rampUp; // seconds to reach full spawnRate
-  final double winCondition; // fraction 0–1
+  final double spawnRate;
+  final double duration;
+  final double rampUp;
+  final double winCondition;
+  final List<FixedNode> fixedNodes;
 
   /// Current spawn rate at a given elapsed time.
   double spawnRateAt(double elapsed) {

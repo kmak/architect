@@ -7,10 +7,12 @@ class NodeData {
     required this.id,
     required this.type,
     required this.position,
+    this.locked = false,
   });
 
   final String id;
   final NodeType type;
+  final bool locked;
   Vector2 position;
   double currentLoad = 0;
   double health = 1.0;

@@ -13,7 +13,7 @@ A system design puzzle game built with Flutter and Flame. Drag-and-drop infrastr
 
 | Component | Cost | Capacity | Latency | Behavior |
 |-----------|------|----------|---------|----------|
-| Users | Free | — | — | Traffic source; place one to spawn requests |
+| Requests | Free | — | — | Traffic source; pre-placed per level |
 | Load Balancer | $50 | 500 req/s | 5ms | Round-robin distributes to children |
 | Server | $100 | 100 req/s | 50ms | Processes requests |
 | Cache | $75 | 1000 req/s | 2ms | Absorbs 80% of reads |

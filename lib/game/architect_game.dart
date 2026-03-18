@@ -40,6 +40,28 @@ class ArchitectGame extends FlameGame
   Color backgroundColor() => GameConstants.canvasBackground;
 
   @override
+  Future<void> onLoad() async {
+    await super.onLoad();
+    _loadLevel(currentLevel);
+  }
+
+  void _loadLevel(Level level) {
+    for (final fixed in level.fixedNodes) {
+      final id = _genId();
+      final data = NodeData(
+        id: id,
+        type: fixed.type,
+        position: Vector2(fixed.x, fixed.y),
+        locked: fixed.locked,
+      );
+      graph.addNode(data);
+      final component = SystemNode(data: data);
+      nodeComponents[id] = component;
+      add(component);
+    }
+  }
+
+  @override
   void update(double dt) {
     super.update(dt);
     simulation.update(dt);

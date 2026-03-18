@@ -45,6 +45,7 @@ class SystemNode extends PositionComponent
       game.startEdgeDrag(data.id, outputPortWorld);
       return;
     }
+    if (data.locked) return; // locked nodes can't be moved
     _dragging = true;
   }
 
