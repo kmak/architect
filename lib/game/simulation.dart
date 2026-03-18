@@ -89,13 +89,13 @@ class SimulationEngine {
     final rate = level.spawnRateAt(state.elapsed);
     _spawnAccumulator += rate * dt;
 
-    // Find entry nodes (nodes with no incoming edges)
+    // Find user nodes — the traffic source
     final entryNodes = graph.nodes.values.where((n) {
-      return graph.edgesTo(n.id).isEmpty;
+      return n.type == NodeType.user;
     }).toList();
 
     if (entryNodes.isEmpty) {
-      // No entry points — all packets are dropped
+      // No user nodes — all packets are dropped
       final count = _spawnAccumulator.floor();
       _spawnAccumulator -= count;
       state.totalSpawned += count;
