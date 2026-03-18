@@ -16,8 +16,9 @@ import 'simulation.dart';
 class ArchitectGame extends FlameGame
     with TapCallbacks, HasCollisionDetection, DragCallbacks {
   final SystemGraph graph = SystemGraph();
-  late SimulationEngine simulation;
   Level currentLevel = level1;
+  late SimulationEngine simulation =
+      SimulationEngine(graph: graph, level: currentLevel);
 
   /// Lookup for node components by node ID.
   final Map<String, SystemNode> nodeComponents = {};
@@ -37,12 +38,6 @@ class ArchitectGame extends FlameGame
 
   @override
   Color backgroundColor() => GameConstants.canvasBackground;
-
-  @override
-  Future<void> onLoad() async {
-    await super.onLoad();
-    simulation = SimulationEngine(graph: graph, level: currentLevel);
-  }
 
   @override
   void update(double dt) {
