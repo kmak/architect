@@ -2,37 +2,483 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
 import 'game/architect_game.dart';
+import 'models/constants.dart';
+import 'models/node_type.dart';
 
 void main() {
   final game = ArchitectGame();
+  runApp(ArchitectApp(game: game));
+}
 
-  runApp(
-    MaterialApp(
+class ArchitectApp extends StatelessWidget {
+  const ArchitectApp({super.key, required this.game});
+  final ArchitectGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark(useMaterial3: true),
       home: Scaffold(
-        body: GameWidget(
-          game: game,
-          overlayBuilderMap: {
-            'PauseMenu': (context, game) => Center(
+        body: Stack(
+          children: [
+            // Game canvas
+            GameWidget(game: game),
+            // HUD overlay
+            _HudOverlay(game: game),
+            // Palette at bottom
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _Palette(game: game),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// HUD Overlay
+// ============================================================
+
+class _HudOverlay extends StatefulWidget {
+  const _HudOverlay({required this.game});
+  final ArchitectGame game;
+
+  @override
+  State<_HudOverlay> createState() => _HudOverlayState();
+}
+
+class _HudOverlayState extends State<_HudOverlay> {
+  @override
+  void initState() {
+    super.initState();
+    widget.game.onStateChanged = () {
+      if (mounted) setState(() {});
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.game.simState;
+    final level = widget.game.currentLevel;
+
+    return SafeArea(
+      child: Stack(
+        children: [
+          // Top bar
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xCC000000), Color(0x00000000)],
+                ),
+              ),
+              child: Row(
+                children: [
+                  // Level name
+                  Text(
+                    level.name,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 24),
+                  // Timer
+                  _StatChip(
+                    icon: Icons.timer,
+                    label:
+                        '${state.elapsed.toStringAsFixed(1)}s / ${level.duration.toInt()}s',
+                  ),
+                  const SizedBox(width: 16),
+                  // Budget
+                  _StatChip(
+                    icon: Icons.attach_money,
+                    label: '\$${widget.game.budgetRemaining}',
+                    color: widget.game.budgetRemaining < 0
+                        ? Colors.red
+                        : Colors.green,
+                  ),
+                  const SizedBox(width: 16),
+                  // Success rate
+                  _StatChip(
+                    icon: Icons.check_circle_outline,
+                    label:
+                        '${(state.successRate * 100).toStringAsFixed(1)}%',
+                    color: state.successRate >= level.winCondition
+                        ? Colors.green
+                        : Colors.orange,
+                  ),
+                  const Spacer(),
+                  // Speed controls
+                  if (state.running) ...[
+                    for (final s in [1.0, 2.0, 4.0])
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: _SpeedButton(
+                          speed: s,
+                          active: state.speed == s,
+                          onTap: () => widget.game.setSpeed(s),
+                        ),
+                      ),
+                    const SizedBox(width: 12),
+                  ],
+                  // Play / Stop button
+                  _ActionButton(
+                    icon: state.running ? Icons.stop : Icons.play_arrow,
+                    label: state.running ? 'Stop' : 'Simulate',
+                    onTap: widget.game.toggleSimulation,
+                  ),
+                  const SizedBox(width: 8),
+                  _ActionButton(
+                    icon: Icons.refresh,
+                    label: 'Reset',
+                    onTap: widget.game.resetSimulation,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Win / Lose dialog
+          if (state.finished)
+            Center(
+              child: _ResultDialog(
+                won: state.won,
+                successRate: state.successRate,
+                winCondition: level.winCondition,
+                onReset: widget.game.resetSimulation,
+              ),
+            ),
+          // Level description (shown when not simulating and no nodes placed)
+          if (!state.running &&
+              !state.finished &&
+              widget.game.graph.nodes.isEmpty)
+            Center(
               child: Container(
-                padding: const EdgeInsets.all(32),
+                padding: const EdgeInsets.all(24),
+                margin: const EdgeInsets.all(48),
                 decoration: BoxDecoration(
-                  color: Colors.black87,
+                  color: Colors.black54,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Text(
-                  'PAUSED',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 48,
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'ARCHITECT',
+                      style: TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        letterSpacing: 8,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      level.description,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Drag components from the palette below.\n'
+                      'Drag from a node\'s right port to another node\'s left port to connect.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: Colors.white38),
+                    ),
+                  ],
                 ),
               ),
             ),
-          },
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================
+// Palette
+// ============================================================
+
+class _Palette extends StatelessWidget {
+  const _Palette({required this.game});
+  final ArchitectGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: GameConstants.paletteHeight,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [Color(0xCC000000), Color(0x00000000)],
         ),
       ),
-    ),
-  );
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: NodeType.values.map((type) {
+          return _PaletteItem(type: type, game: game);
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class _PaletteItem extends StatelessWidget {
+  const _PaletteItem({required this.type, required this.game});
+  final NodeType type;
+  final ArchitectGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    final canAfford = type.cost <= game.budgetRemaining;
+    final isSimulating = game.isSimulating;
+
+    return Opacity(
+      opacity: (canAfford && !isSimulating) ? 1.0 : 0.4,
+      child: Draggable<NodeType>(
+        data: canAfford && !isSimulating ? type : null,
+        feedback: Material(
+          color: Colors.transparent,
+          child: _NodeCard(type: type),
+        ),
+        childWhenDragging: Opacity(
+          opacity: 0.3,
+          child: _NodeCard(type: type),
+        ),
+        onDragEnd: (details) {
+          if (!canAfford || isSimulating) return;
+          // Convert screen position to game canvas position
+          final renderBox = context.findRenderObject() as RenderBox?;
+          if (renderBox == null) return;
+
+          // Use global position offset by palette item size
+          final pos = Vector2(
+            details.offset.dx + GameConstants.nodeWidth / 2,
+            details.offset.dy + GameConstants.nodeHeight / 2,
+          );
+          game.addNodeAtPosition(type, pos);
+        },
+        child: _NodeCard(type: type),
+      ),
+    );
+  }
+}
+
+class _NodeCard extends StatelessWidget {
+  const _NodeCard({required this.type});
+  final NodeType type;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 100,
+      height: 72,
+      margin: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: type.color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: type.color.withValues(alpha: 0.5), width: 1.5),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(type.icon, color: type.color, size: 24),
+          const SizedBox(height: 4),
+          Text(
+            type.label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          Text(
+            '\$${type.cost}',
+            style: TextStyle(
+              color: type.color,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================
+// Shared widgets
+// ============================================================
+
+class _StatChip extends StatelessWidget {
+  const _StatChip({
+    required this.icon,
+    required this.label,
+    this.color = Colors.white70,
+  });
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 4),
+        Text(label, style: TextStyle(color: color, fontSize: 13)),
+      ],
+    );
+  }
+}
+
+class _SpeedButton extends StatelessWidget {
+  const _SpeedButton({
+    required this.speed,
+    required this.active,
+    required this.onTap,
+  });
+  final double speed;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: active ? Colors.white24 : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Text(
+          '${speed.toInt()}×',
+          style: TextStyle(
+            color: active ? Colors.white : Colors.white54,
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white12,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: Colors.white),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultDialog extends StatelessWidget {
+  const _ResultDialog({
+    required this.won,
+    required this.successRate,
+    required this.winCondition,
+    required this.onReset,
+  });
+  final bool won;
+  final double successRate;
+  final double winCondition;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(32),
+      decoration: BoxDecoration(
+        color: const Color(0xEE1A1A2E),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: won ? Colors.green : Colors.red,
+          width: 2,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            won ? Icons.emoji_events : Icons.warning_amber_rounded,
+            size: 64,
+            color: won ? Colors.amber : Colors.red,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            won ? 'SYSTEM STABLE' : 'SYSTEM FAILURE',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: won ? Colors.green : Colors.red,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Success rate: ${(successRate * 100).toStringAsFixed(1)}% '
+            '(needed ${(winCondition * 100).toStringAsFixed(0)}%)',
+            style: const TextStyle(color: Colors.white70, fontSize: 16),
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton.icon(
+            onPressed: onReset,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Try Again'),
+          ),
+        ],
+      ),
+    );
+  }
 }

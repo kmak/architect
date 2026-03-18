@@ -1,0 +1,26 @@
+import 'package:flutter/material.dart';
+
+abstract final class GameConstants {
+  // Node rendering
+  static const double nodeWidth = 120;
+  static const double nodeHeight = 80;
+  static const double portRadius = 8;
+
+  // Packet rendering
+  static const double packetRadius = 4;
+  static const double packetSpeed = 1.5; // progress per second (0→1 range)
+  static const Color packetColor = Color(0xFFFFFFFF);
+
+  // Simulation
+  static const double healthDecayRate = 0.3; // per second when overloaded
+  static const double healthRecoveryRate = 0.2; // per second when under capacity
+  static const double cacheHitRate = 0.8;
+
+  // Palette
+  static const double paletteHeight = 100;
+
+  // Colors
+  static const Color canvasBackground = Color(0xFF1A1A2E);
+  static const Color edgeColor = Color(0x88FFFFFF);
+  static const Color edgeDragColor = Color(0xAAFFFFFF);
+}
