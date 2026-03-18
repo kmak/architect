@@ -3,6 +3,7 @@ import 'dart:math';
 import '../models/constants.dart';
 import '../models/edge_data.dart';
 import '../models/node_type.dart';
+import '../models/request_type.dart';
 import '../models/system_graph.dart';
 import '../models/level.dart';
 
@@ -20,6 +21,14 @@ class SimulationState {
       totalSpawned == 0 ? 1.0 : totalDelivered / totalSpawned;
 }
 
+/// Tracks a response traveling back through the path the request took.
+class _InFlightResponse {
+  _InFlightResponse(this.returnPath, this.type);
+
+  final List<String> returnPath;
+  final RequestType type;
+}
+
 class SimulationEngine {
   SimulationEngine({required this.graph, required this.level});
 
@@ -30,8 +39,25 @@ class SimulationEngine {
 
   double _spawnAccumulator = 0;
 
-  /// Round-robin counters per node for load balancer distribution.
   final Map<String, int> _rrCounters = {};
+  final List<_InFlightResponse> _pendingResponses = [];
+
+  /// Weighted list for picking random request types.
+  late final List<RequestType> _weightedTypes = _buildWeightedTypes();
+
+  List<RequestType> _buildWeightedTypes() {
+    final list = <RequestType>[];
+    for (final type in RequestType.values) {
+      for (int i = 0; i < type.spawnWeight; i++) {
+        list.add(type);
+      }
+    }
+    return list;
+  }
+
+  RequestType _randomRequestType() {
+    return _weightedTypes[_rng.nextInt(_weightedTypes.length)];
+  }
 
   void start() {
     state.running = true;
@@ -43,15 +69,15 @@ class SimulationEngine {
     state.won = false;
     _spawnAccumulator = 0;
     _rrCounters.clear();
+    _pendingResponses.clear();
 
-    // Reset node state
     for (final node in graph.nodes.values) {
       node.currentLoad = 0;
       node.health = 1.0;
     }
-    // Clear packets
     for (final edge in graph.edges) {
       edge.packets.clear();
+      edge.responses.clear();
     }
   }
 
@@ -65,7 +91,6 @@ class SimulationEngine {
     final effectiveDt = dt * state.speed;
     state.elapsed += effectiveDt;
 
-    // Check if simulation time is up
     if (state.elapsed >= level.duration) {
       state.finished = true;
       state.running = false;
@@ -89,13 +114,11 @@ class SimulationEngine {
     final rate = level.spawnRateAt(state.elapsed);
     _spawnAccumulator += rate * dt;
 
-    // Find user nodes — the traffic source
     final entryNodes = graph.nodes.values.where((n) {
       return n.type == NodeType.user;
     }).toList();
 
     if (entryNodes.isEmpty) {
-      // No user nodes — all packets are dropped
       final count = _spawnAccumulator.floor();
       _spawnAccumulator -= count;
       state.totalSpawned += count;
@@ -107,49 +130,61 @@ class SimulationEngine {
       _spawnAccumulator -= 1;
       state.totalSpawned += 1;
 
-      // Pick a random entry node and inject a packet on its first outgoing edge
       final entry = entryNodes[_rng.nextInt(entryNodes.length)];
-      _injectPacketFromNode(entry.id);
+      final reqType = _randomRequestType();
+      _injectRequest(entry.id, [], reqType);
     }
   }
 
-  void _injectPacketFromNode(String nodeId) {
+  void _injectRequest(String nodeId, List<String> path, RequestType reqType) {
     final node = graph.nodes[nodeId];
     if (node == null) return;
 
     final outEdges = graph.edgesFrom(nodeId);
     if (outEdges.isEmpty) {
-      // Terminal node — packet is delivered
       if (node.type == NodeType.db || node.type == NodeType.cache) {
-        state.totalDelivered += 1;
+        _startResponse(path, reqType);
       } else {
-        // Dead end — packet dropped
         state.totalDropped += 1;
       }
       return;
     }
 
-    // Check if node is dropping packets
     if (node.isDroppingPackets) {
       state.totalDropped += 1;
       return;
     }
 
-    // Cache hit — absorb 80% of requests
-    if (node.type == NodeType.cache && _rng.nextDouble() < GameConstants.cacheHitRate) {
-      state.totalDelivered += 1;
+    // Cache hit uses per-request-type hit rate
+    if (node.type == NodeType.cache &&
+        _rng.nextDouble() < reqType.cacheHitRate) {
+      _startResponse(path, reqType);
       return;
     }
 
-    // Route to a child edge
     final edge = _pickEdge(nodeId, outEdges);
-    edge.packets.add(0.0);
+    edge.packets.add(Packet(reqType, 0.0));
+    _pendingResponses.add(_InFlightResponse([...path, edge.id], reqType));
+  }
+
+  void _startResponse(List<String> path, RequestType reqType) {
+    if (path.isEmpty) {
+      state.totalDelivered += 1;
+      return;
+    }
+    final edgeId = path.last;
+    final edge = graph.edges.where((e) => e.id == edgeId).firstOrNull;
+    if (edge == null) {
+      state.totalDropped += 1;
+      return;
+    }
+    edge.responses.add(Packet(reqType, 0.0));
+    _pendingResponses.add(_InFlightResponse(path, reqType));
   }
 
   EdgeData _pickEdge(String nodeId, List<EdgeData> edges) {
     final node = graph.nodes[nodeId];
     if (node?.type == NodeType.lb) {
-      // Round-robin for load balancers
       final counter = _rrCounters[nodeId] ?? 0;
       _rrCounters[nodeId] = counter + 1;
       return edges[counter % edges.length];
@@ -159,24 +194,70 @@ class SimulationEngine {
 
   void _movePackets(double dt) {
     for (final edge in graph.edges) {
-      final toRemove = <int>[];
+      // Move request packets forward
+      final arrivedRequests = <int>[];
       for (int i = 0; i < edge.packets.length; i++) {
-        edge.packets[i] += GameConstants.packetSpeed * dt;
-        if (edge.packets[i] >= 1.0) {
-          toRemove.add(i);
+        edge.packets[i].progress += GameConstants.packetSpeed * dt;
+        if (edge.packets[i].progress >= 1.0) {
+          arrivedRequests.add(i);
         }
       }
 
-      // Count load on destination node
+      // Count load on destination node (weighted by request type)
       final toNode = graph.nodes[edge.toId];
       if (toNode != null) {
-        toNode.currentLoad += edge.packets.length * GameConstants.packetSpeed;
+        for (final pkt in edge.packets) {
+          toNode.currentLoad +=
+              pkt.type.loadMultiplier(toNode.type) * GameConstants.packetSpeed * dt;
+        }
       }
 
-      // Remove arrived packets and inject into next node
-      for (final i in toRemove.reversed) {
-        edge.packets.removeAt(i);
-        _injectPacketFromNode(edge.toId);
+      for (final i in arrivedRequests.reversed) {
+        final pkt = edge.packets.removeAt(i);
+        final pendingIdx = _pendingResponses.indexWhere(
+          (r) => r.returnPath.isNotEmpty && r.returnPath.last == edge.id && r.type == pkt.type,
+        );
+        if (pendingIdx >= 0) {
+          final pending = _pendingResponses.removeAt(pendingIdx);
+          _injectRequest(edge.toId, pending.returnPath, pkt.type);
+        } else {
+          _injectRequest(edge.toId, [edge.id], pkt.type);
+        }
+      }
+
+      // Move response packets backward
+      final arrivedResponses = <int>[];
+      for (int i = 0; i < edge.responses.length; i++) {
+        edge.responses[i].progress += GameConstants.packetSpeed * dt;
+        if (edge.responses[i].progress >= 1.0) {
+          arrivedResponses.add(i);
+        }
+      }
+
+      for (final i in arrivedResponses.reversed) {
+        final pkt = edge.responses.removeAt(i);
+        final pendingIdx = _pendingResponses.indexWhere(
+          (r) => r.returnPath.isNotEmpty && r.returnPath.last == edge.id && r.type == pkt.type,
+        );
+        if (pendingIdx >= 0) {
+          final pending = _pendingResponses.removeAt(pendingIdx);
+          final remaining = pending.returnPath.sublist(0, pending.returnPath.length - 1);
+          if (remaining.isEmpty) {
+            state.totalDelivered += 1;
+          } else {
+            final nextEdgeId = remaining.last;
+            final nextEdge =
+                graph.edges.where((e) => e.id == nextEdgeId).firstOrNull;
+            if (nextEdge != null) {
+              nextEdge.responses.add(Packet(pkt.type, 0.0));
+              _pendingResponses.add(_InFlightResponse(remaining, pkt.type));
+            } else {
+              state.totalDropped += 1;
+            }
+          }
+        } else {
+          state.totalDelivered += 1;
+        }
       }
     }
   }

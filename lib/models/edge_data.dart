@@ -1,3 +1,11 @@
+import 'request_type.dart';
+
+class Packet {
+  Packet(this.type, this.progress);
+  final RequestType type;
+  double progress;
+}
+
 class EdgeData {
   EdgeData({
     required this.id,
@@ -9,6 +17,9 @@ class EdgeData {
   final String fromId;
   final String toId;
 
-  /// Progress values (0→1) for each in-flight packet on this edge.
-  final List<double> packets = [];
+  /// In-flight request packets (from→to).
+  final List<Packet> packets = [];
+
+  /// In-flight response packets (to→from).
+  final List<Packet> responses = [];
 }

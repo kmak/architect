@@ -71,14 +71,23 @@ class SystemEdge extends Component with HasGameReference<ArchitectGame> {
       ..close();
     canvas.drawPath(arrowPath, Paint()..color = GameConstants.edgeColor);
 
-    // Draw packets
-    final packetPaint = Paint()..color = GameConstants.packetColor;
-    for (final progress in data.packets) {
-      final pos = pointAt(progress);
+    // Draw request packets (colored by request type, forward)
+    for (final pkt in data.packets) {
+      final pos = pointAt(pkt.progress);
       canvas.drawCircle(
         Offset(pos.x, pos.y),
         GameConstants.packetRadius,
-        packetPaint,
+        Paint()..color = pkt.type.color,
+      );
+    }
+
+    // Draw response packets (colored by request type, backward)
+    for (final pkt in data.responses) {
+      final pos = pointAt(1.0 - pkt.progress); // reverse direction
+      canvas.drawCircle(
+        Offset(pos.x, pos.y),
+        GameConstants.packetRadius,
+        Paint()..color = pkt.type.responseColor,
       );
     }
   }
