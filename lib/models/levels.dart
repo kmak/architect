@@ -3,13 +3,13 @@ import 'node_type.dart';
 
 const level1 = Level(
   name: 'Hello, World!',
-  description: 'Build a simple system that can handle 80 req/s.\n'
+  description: 'Maximize throughput while keeping your SLA above 99%.\n'
       'Connect the Requests node to your infrastructure.',
   budget: 400,
-  spawnRate: 80,
-  duration: 30,
-  rampUp: 10,
-  winCondition: 0.9,
+  spawnRate: 20,
+  duration: 60,
+  rampUp: 15,
+  slaThreshold: 0.99,
   fixedNodes: [
     FixedNode(type: NodeType.user, x: 80, y: 300),
   ],

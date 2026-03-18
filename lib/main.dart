@@ -114,14 +114,21 @@ class _HudOverlayState extends State<_HudOverlay> {
                         : Colors.green,
                   ),
                   const SizedBox(width: 16),
-                  // Success rate
+                  // SLA
                   _StatChip(
-                    icon: Icons.check_circle_outline,
+                    icon: Icons.shield_outlined,
                     label:
-                        '${(state.successRate * 100).toStringAsFixed(1)}%',
-                    color: state.successRate >= level.winCondition
+                        'SLA ${(state.successRate * 100).toStringAsFixed(1)}%',
+                    color: state.successRate >= level.slaThreshold
                         ? Colors.green
-                        : Colors.orange,
+                        : Colors.red,
+                  ),
+                  const SizedBox(width: 16),
+                  // Score
+                  _StatChip(
+                    icon: Icons.star_outline,
+                    label: '${state.score}',
+                    color: Colors.amber,
                   ),
                   const Spacer(),
                   // Speed controls
@@ -157,16 +164,18 @@ class _HudOverlayState extends State<_HudOverlay> {
           if (state.finished)
             Center(
               child: _ResultDialog(
-                won: state.won,
+                slaBreached: state.slaBreached,
+                score: state.score,
                 successRate: state.successRate,
-                winCondition: level.winCondition,
+                slaThreshold: level.slaThreshold,
                 onReset: widget.game.resetSimulation,
               ),
             ),
           // Level description (shown when not simulating and no nodes placed)
           if (!state.running &&
               !state.finished &&
-              widget.game.graph.nodes.isEmpty)
+              widget.game.graph.nodes.length <=
+                  level.fixedNodes.length)
             Center(
               child: Container(
                 padding: const EdgeInsets.all(24),
@@ -441,14 +450,16 @@ class _ActionButton extends StatelessWidget {
 
 class _ResultDialog extends StatelessWidget {
   const _ResultDialog({
-    required this.won,
+    required this.slaBreached,
+    required this.score,
     required this.successRate,
-    required this.winCondition,
+    required this.slaThreshold,
     required this.onReset,
   });
-  final bool won;
+  final bool slaBreached;
+  final int score;
   final double successRate;
-  final double winCondition;
+  final double slaThreshold;
   final VoidCallback onReset;
 
   @override
@@ -459,7 +470,7 @@ class _ResultDialog extends StatelessWidget {
         color: const Color(0xEE1A1A2E),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: won ? Colors.green : Colors.red,
+          color: slaBreached ? Colors.red : Colors.amber,
           width: 2,
         ),
       ),
@@ -467,23 +478,33 @@ class _ResultDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            won ? Icons.emoji_events : Icons.warning_amber_rounded,
+            slaBreached ? Icons.warning_amber_rounded : Icons.emoji_events,
             size: 64,
-            color: won ? Colors.amber : Colors.red,
+            color: slaBreached ? Colors.red : Colors.amber,
           ),
           const SizedBox(height: 16),
           Text(
-            won ? 'SYSTEM STABLE' : 'SYSTEM FAILURE',
+            slaBreached ? 'SLA BREACH' : 'SIMULATION COMPLETE',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: won ? Colors.green : Colors.red,
+              color: slaBreached ? Colors.red : Colors.amber,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          if (!slaBreached)
+            Text(
+              'Score: $score requests delivered',
+              style: const TextStyle(
+                color: Colors.amber,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          const SizedBox(height: 4),
           Text(
-            'Success rate: ${(successRate * 100).toStringAsFixed(1)}% '
-            '(needed ${(winCondition * 100).toStringAsFixed(0)}%)',
+            'SLA: ${(successRate * 100).toStringAsFixed(1)}% '
+            '(threshold: ${(slaThreshold * 100).toStringAsFixed(0)}%)',
             style: const TextStyle(color: Colors.white70, fontSize: 16),
           ),
           const SizedBox(height: 24),

@@ -23,7 +23,7 @@ class Level {
     required this.spawnRate,
     required this.duration,
     required this.rampUp,
-    required this.winCondition,
+    required this.slaThreshold,
     this.fixedNodes = const [],
   });
 
@@ -33,7 +33,7 @@ class Level {
   final double spawnRate;
   final double duration;
   final double rampUp;
-  final double winCondition;
+  final double slaThreshold; // drop below this = failure
   final List<FixedNode> fixedNodes;
 
   /// Current spawn rate at a given elapsed time.

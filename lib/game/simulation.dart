@@ -14,11 +14,13 @@ class SimulationState {
   int totalDropped = 0;
   bool running = false;
   bool finished = false;
-  bool won = false;
+  bool slaBreached = false;
   double speed = 1.0;
 
   double get successRate =>
       totalSpawned == 0 ? 1.0 : totalDelivered / totalSpawned;
+
+  int get score => totalDelivered;
 }
 
 /// Tracks a response traveling back through the path the request took.
@@ -66,7 +68,7 @@ class SimulationEngine {
     state.totalDelivered = 0;
     state.totalDropped = 0;
     state.finished = false;
-    state.won = false;
+    state.slaBreached = false;
     _spawnAccumulator = 0;
     _rrCounters.clear();
     _pendingResponses.clear();
@@ -91,10 +93,17 @@ class SimulationEngine {
     final effectiveDt = dt * state.speed;
     state.elapsed += effectiveDt;
 
+    // SLA breach = immediate failure
+    if (state.totalSpawned > 10 && state.successRate < level.slaThreshold) {
+      state.finished = true;
+      state.running = false;
+      state.slaBreached = true;
+      return;
+    }
+
     if (state.elapsed >= level.duration) {
       state.finished = true;
       state.running = false;
-      state.won = state.successRate >= level.winCondition;
       return;
     }
 
