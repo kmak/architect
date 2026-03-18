@@ -102,7 +102,15 @@ class _HudOverlayState extends State<_HudOverlay> {
                   _StatChip(
                     icon: Icons.timer,
                     label:
-                        '${state.elapsed.toStringAsFixed(1)}s / ${level.duration.toInt()}s',
+                        '${state.elapsed.toStringAsFixed(0)}s / ${level.duration.toInt()}s',
+                  ),
+                  const SizedBox(width: 16),
+                  // Current rate
+                  _StatChip(
+                    icon: Icons.speed,
+                    label:
+                        '${level.spawnRateAt(state.elapsed).toStringAsFixed(1)} req/s',
+                    color: Colors.white54,
                   ),
                   const SizedBox(width: 16),
                   // Budget

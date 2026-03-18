@@ -20,9 +20,9 @@ class Level {
     required this.name,
     required this.description,
     required this.budget,
-    required this.spawnRate,
+    required this.startRate,
+    required this.endRate,
     required this.duration,
-    required this.rampUp,
     required this.slaThreshold,
     this.fixedNodes = const [],
   });
@@ -30,15 +30,15 @@ class Level {
   final String name;
   final String description;
   final int budget;
-  final double spawnRate;
+  final double startRate; // requests/s at t=0
+  final double endRate; // requests/s at t=duration
   final double duration;
-  final double rampUp;
-  final double slaThreshold; // drop below this = failure
+  final double slaThreshold;
   final List<FixedNode> fixedNodes;
 
-  /// Current spawn rate at a given elapsed time.
+  /// Spawn rate increases continuously from startRate to endRate.
   double spawnRateAt(double elapsed) {
-    if (elapsed >= rampUp) return spawnRate;
-    return spawnRate * (elapsed / rampUp);
+    final t = (elapsed / duration).clamp(0.0, 1.0);
+    return startRate + (endRate - startRate) * t;
   }
 }
