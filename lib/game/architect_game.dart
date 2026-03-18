@@ -86,6 +86,16 @@ class ArchitectGame extends FlameGame
     // Tap on an edge to remove it (only when not simulating)
     if (isSimulating) return;
 
+    // Don't remove edges if tapping near a node's port
+    for (final node in nodeComponents.values) {
+      if ((node.outputPortWorld - event.canvasPosition).length <
+              GameConstants.portRadius * 4 ||
+          (node.inputPortWorld - event.canvasPosition).length <
+              GameConstants.portRadius * 4) {
+        return;
+      }
+    }
+
     const hitThreshold = 12.0;
     SystemEdge? closest;
     double closestDist = double.infinity;
