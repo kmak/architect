@@ -7,7 +7,7 @@ enum NodeType {
     cost: 0,
     capacity: double.infinity,
     latencyMs: 0,
-    color: Color(0xFFCE93D8),
+    color: Color(0xFFEF9A9A),
     icon: Icons.language,
   ),
   lb(

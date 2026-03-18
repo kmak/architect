@@ -5,23 +5,23 @@ import 'node_type.dart';
 enum RequestType {
   read(
     label: 'Read',
-    color: Color(0xFFFFFFFF),
-    responseColor: Color(0xFF81C784),
+    color: Color(0xFFEF9A9A),
+    responseColor: Color(0xFFE57373),
     cacheHitRate: 0.8,
     spawnWeight: 5,
   ),
   compute(
     label: 'Compute',
-    color: Color(0xFFFFAB40),
-    responseColor: Color(0xFFFF6D00),
-    cacheHitRate: 0.0, // can't cache computation
+    color: Color(0xFFEF9A9A),
+    responseColor: Color(0xFFE57373),
+    cacheHitRate: 0.0,
     spawnWeight: 2,
   ),
   write(
     label: 'Write',
-    color: Color(0xFFE040FB),
-    responseColor: Color(0xFFAA00FF),
-    cacheHitRate: 0.0, // writes bypass cache
+    color: Color(0xFFEF9A9A),
+    responseColor: Color(0xFFE57373),
+    cacheHitRate: 0.0,
     spawnWeight: 1,
   );
 
