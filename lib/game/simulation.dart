@@ -16,15 +16,13 @@ class SimulationState {
   bool running = false;
   bool paused = false;
   bool finished = false;
-  bool slaBreached = false;
+  bool failed = false;
   double speed = 1.0;
 
-  int get totalResolved => totalDelivered + totalDropped;
-
-  double get successRate =>
-      totalResolved == 0 ? 1.0 : totalDelivered / totalResolved;
-
   int get score => totalDelivered;
+  int get dropsRemaining => maxDrops - totalDropped;
+
+  static const int maxDrops = 10;
 }
 
 /// Tracks a response traveling back through the path the request took.
@@ -73,7 +71,7 @@ class SimulationEngine {
     state.totalDropped = 0;
     state.finished = false;
     state.paused = false;
-    state.slaBreached = false;
+    state.failed = false;
     _spawnAccumulator = 0;
     _rrCounters.clear();
     _pendingResponses.clear();
@@ -110,11 +108,11 @@ class SimulationEngine {
     final effectiveDt = dt * state.speed;
     state.elapsed += effectiveDt;
 
-    // SLA breach = immediate failure
-    if (state.totalSpawned > 10 && state.successRate < level.slaThreshold) {
+    // Too many dropped requests = game over
+    if (state.totalDropped >= SimulationState.maxDrops) {
       state.finished = true;
       state.running = false;
-      state.slaBreached = true;
+      state.failed = true;
       return;
     }
 

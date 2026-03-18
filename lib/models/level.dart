@@ -23,7 +23,6 @@ class Level {
     required this.startRate,
     required this.endRate,
     required this.duration,
-    required this.slaThreshold,
     this.fixedNodes = const [],
   });
 
@@ -33,7 +32,7 @@ class Level {
   final double startRate; // requests/s at t=0
   final double endRate; // requests/s at t=duration
   final double duration;
-  final double slaThreshold;
+
   final List<FixedNode> fixedNodes;
 
   /// Spawn rate increases continuously from startRate to endRate.

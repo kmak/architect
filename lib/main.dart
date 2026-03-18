@@ -122,14 +122,13 @@ class _HudOverlayState extends State<_HudOverlay> {
                         : Colors.green,
                   ),
                   const SizedBox(width: 16),
-                  // SLA
+                  // Drops remaining
                   _StatChip(
-                    icon: Icons.shield_outlined,
-                    label:
-                        'SLA ${(state.successRate * 100).toStringAsFixed(1)}%',
-                    color: state.successRate >= level.slaThreshold
-                        ? Colors.green
-                        : Colors.red,
+                    icon: Icons.heart_broken,
+                    label: '${state.dropsRemaining}',
+                    color: state.dropsRemaining <= 3
+                        ? Colors.red
+                        : Colors.black54,
                   ),
                   const SizedBox(width: 16),
                   // Score
@@ -179,10 +178,9 @@ class _HudOverlayState extends State<_HudOverlay> {
           if (state.finished)
             Center(
               child: _ResultDialog(
-                slaBreached: state.slaBreached,
+                failed: state.failed,
                 score: state.score,
-                successRate: state.successRate,
-                slaThreshold: level.slaThreshold,
+                totalDropped: state.totalDropped,
                 onReset: widget.game.resetSimulation,
               ),
             ),
@@ -484,16 +482,14 @@ class _ActionButton extends StatelessWidget {
 
 class _ResultDialog extends StatelessWidget {
   const _ResultDialog({
-    required this.slaBreached,
+    required this.failed,
     required this.score,
-    required this.successRate,
-    required this.slaThreshold,
+    required this.totalDropped,
     required this.onReset,
   });
-  final bool slaBreached;
+  final bool failed;
   final int score;
-  final double successRate;
-  final double slaThreshold;
+  final int totalDropped;
   final VoidCallback onReset;
 
   @override
@@ -501,10 +497,10 @@ class _ResultDialog extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
-        color: const Color(0xEE1A1A2E),
+        color: Colors.white.withValues(alpha: 0.95),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: slaBreached ? Colors.red : Colors.amber,
+          color: failed ? Colors.red : Colors.amber,
           width: 2,
         ),
       ),
@@ -512,34 +508,35 @@ class _ResultDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            slaBreached ? Icons.warning_amber_rounded : Icons.emoji_events,
+            failed ? Icons.heart_broken : Icons.emoji_events,
             size: 64,
-            color: slaBreached ? Colors.red : Colors.amber,
+            color: failed ? Colors.red : Colors.amber,
           ),
           const SizedBox(height: 16),
           Text(
-            slaBreached ? 'SLA BREACH' : 'SIMULATION COMPLETE',
+            failed ? 'SYSTEM OVERLOADED' : 'SIMULATION COMPLETE',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: slaBreached ? Colors.red : Colors.amber,
+              color: failed ? Colors.red : Colors.amber.shade800,
             ),
           ),
           const SizedBox(height: 12),
-          if (!slaBreached)
-            Text(
-              'Score: $score requests delivered',
-              style: const TextStyle(
-                color: Colors.amber,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
+          Text(
+            'Score: $score requests delivered',
+            style: TextStyle(
+              color: Colors.black87,
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
             ),
+          ),
           const SizedBox(height: 4),
           Text(
-            'SLA: ${(successRate * 100).toStringAsFixed(1)}% '
-            '(threshold: ${(slaThreshold * 100).toStringAsFixed(0)}%)',
-            style: const TextStyle(color: Colors.white70, fontSize: 16),
+            '$totalDropped requests dropped',
+            style: TextStyle(
+              color: failed ? Colors.red : Colors.black54,
+              fontSize: 16,
+            ),
           ),
           const SizedBox(height: 24),
           ElevatedButton.icon(
