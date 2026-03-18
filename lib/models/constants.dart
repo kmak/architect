@@ -8,7 +8,7 @@ abstract final class GameConstants {
 
   // Packet rendering
   static const double packetRadius = 4;
-  static const double packetSpeed = 1.5; // progress per second (0→1 range)
+  static const double packetSpeed = 0.6; // progress per second (0→1 range)
   // packetColor and responseColor now live on RequestType
 
   // Simulation

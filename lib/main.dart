@@ -140,14 +140,14 @@ class _HudOverlayState extends State<_HudOverlay> {
                   ),
                   const Spacer(),
                   // Speed controls
-                  if (state.running) ...[
-                    for (final s in [1.0, 2.0, 4.0])
+                  if (state.running || state.paused) ...[
+                    for (final entry in {1.0: '>', 2.0: '>>', 3.0: '>>>'}.entries)
                       Padding(
                         padding: const EdgeInsets.only(left: 4),
                         child: _SpeedButton(
-                          speed: s,
-                          active: state.speed == s,
-                          onTap: () => widget.game.setSpeed(s),
+                          label: entry.value,
+                          active: state.speed == entry.key,
+                          onTap: () => widget.game.setSpeed(entry.key),
                         ),
                       ),
                     const SizedBox(width: 12),
@@ -391,11 +391,11 @@ class _StatChip extends StatelessWidget {
 
 class _SpeedButton extends StatelessWidget {
   const _SpeedButton({
-    required this.speed,
+    required this.label,
     required this.active,
     required this.onTap,
   });
-  final double speed;
+  final String label;
   final bool active;
   final VoidCallback onTap;
 
@@ -411,7 +411,7 @@ class _SpeedButton extends StatelessWidget {
           border: Border.all(color: Colors.white24),
         ),
         child: Text(
-          '${speed.toInt()}×',
+          label,
           style: TextStyle(
             color: active ? Colors.white : Colors.white54,
             fontSize: 12,
