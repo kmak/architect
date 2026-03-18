@@ -11,18 +11,24 @@ import '../architect_game.dart';
 
 class SystemNode extends PositionComponent
     with DragCallbacks, HasGameReference<ArchitectGame> {
+  /// Extra padding on each side to make ports clickable.
+  static const double _portPad = 12;
+
   SystemNode({required this.data})
       : super(
-          size: Vector2(GameConstants.nodeWidth, GameConstants.nodeHeight),
+          size: Vector2(
+            GameConstants.nodeWidth + _portPad * 2,
+            GameConstants.nodeHeight,
+          ),
           anchor: Anchor.center,
         );
 
   final NodeData data;
 
-  /// Port centers in local coordinates.
+  /// Port centers in local coordinates (within the padded component).
   Vector2 get outputPort =>
-      Vector2(GameConstants.nodeWidth, GameConstants.nodeHeight / 2);
-  Vector2 get inputPort => Vector2(0, GameConstants.nodeHeight / 2);
+      Vector2(size.x - _portPad / 2, GameConstants.nodeHeight / 2);
+  Vector2 get inputPort => Vector2(_portPad / 2, GameConstants.nodeHeight / 2);
 
   /// Port centers in world coordinates.
   Vector2 get outputPortWorld => position + outputPort - size / 2;
@@ -72,7 +78,7 @@ class SystemNode extends PositionComponent
   // -- Rendering --
   @override
   void render(Canvas canvas) {
-    final w = size.x;
+    final nw = GameConstants.nodeWidth.toDouble();
     final h = size.y;
 
     // Health-tinted border color
@@ -82,9 +88,9 @@ class SystemNode extends PositionComponent
       data.health,
     )!;
 
-    // Circle background
-    final center = Offset(w / 2, h / 2);
-    final radius = w / 2 - 2;
+    // Circle background — centered in the padded area
+    final center = Offset(size.x / 2, h / 2);
+    final radius = nw / 2 - 2;
     canvas.drawCircle(
       center,
       radius,
@@ -112,15 +118,15 @@ class SystemNode extends PositionComponent
     )..layout();
     symbolTp.paint(
       canvas,
-      Offset(w / 2 - symbolTp.width / 2, h / 2 - symbolTp.height / 2 - 2),
+      Offset(size.x / 2 - symbolTp.width / 2, h / 2 - symbolTp.height / 2 - 2),
     );
 
-    // Queue indicator — small dots below the symbol showing load
+    // Queue indicator — small bar below the symbol showing load
     final isFinite = data.type.capacity != double.infinity;
     if (isFinite && data.currentLoad > 0) {
       final fill = (data.currentLoad / data.type.capacity).clamp(0.0, 1.0);
-      final barW = w * 0.6;
-      final barX = (w - barW) / 2;
+      final barW = nw * 0.6;
+      final barX = (size.x - barW) / 2;
       final barY = h - 10.0;
       // Background
       canvas.drawRRect(
@@ -161,15 +167,15 @@ class SystemNode extends PositionComponent
       }
     }
 
-    // Ports
+    // Ports — drawn at port positions within padded area
     final portPaint = Paint()..color = Colors.white30;
     canvas.drawCircle(
-      Offset(0, h / 2),
+      Offset(inputPort.x, h / 2),
       GameConstants.portRadius,
       portPaint,
     );
     canvas.drawCircle(
-      Offset(w, h / 2),
+      Offset(outputPort.x, h / 2),
       GameConstants.portRadius,
       portPaint,
     );
