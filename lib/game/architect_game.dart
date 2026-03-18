@@ -78,12 +78,20 @@ class ArchitectGame extends FlameGame
   void toggleSimulation() {
     if (simulation.state.running) {
       simulation.stop();
+    } else if (simulation.state.paused) {
+      simulation.resume();
     } else {
       if (simulation.state.finished) {
-        // Reset for re-run
         simulation = SimulationEngine(graph: graph, level: currentLevel);
       }
       simulation.start();
+    }
+    onStateChanged?.call();
+  }
+
+  void pauseSimulation() {
+    if (simulation.state.running) {
+      simulation.pause();
     }
     onStateChanged?.call();
   }

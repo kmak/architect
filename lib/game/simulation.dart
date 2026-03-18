@@ -13,6 +13,7 @@ class SimulationState {
   int totalDelivered = 0;
   int totalDropped = 0;
   bool running = false;
+  bool paused = false;
   bool finished = false;
   bool slaBreached = false;
   double speed = 1.0;
@@ -68,6 +69,7 @@ class SimulationEngine {
     state.totalDelivered = 0;
     state.totalDropped = 0;
     state.finished = false;
+    state.paused = false;
     state.slaBreached = false;
     _spawnAccumulator = 0;
     _rrCounters.clear();
@@ -85,6 +87,17 @@ class SimulationEngine {
 
   void stop() {
     state.running = false;
+    state.paused = false;
+  }
+
+  void pause() {
+    state.running = false;
+    state.paused = true;
+  }
+
+  void resume() {
+    state.running = true;
+    state.paused = false;
   }
 
   void update(double dt) {

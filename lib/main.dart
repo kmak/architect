@@ -152,12 +152,19 @@ class _HudOverlayState extends State<_HudOverlay> {
                       ),
                     const SizedBox(width: 12),
                   ],
-                  // Play / Stop button
-                  _ActionButton(
-                    icon: state.running ? Icons.stop : Icons.play_arrow,
-                    label: state.running ? 'Stop' : 'Simulate',
-                    onTap: widget.game.toggleSimulation,
-                  ),
+                  // Play / Pause / Resume
+                  if (state.running)
+                    _ActionButton(
+                      icon: Icons.pause,
+                      label: 'Pause',
+                      onTap: widget.game.pauseSimulation,
+                    )
+                  else
+                    _ActionButton(
+                      icon: Icons.play_arrow,
+                      label: state.paused ? 'Resume' : 'Simulate',
+                      onTap: widget.game.toggleSimulation,
+                    ),
                   const SizedBox(width: 8),
                   _ActionButton(
                     icon: Icons.refresh,
