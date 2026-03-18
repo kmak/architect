@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 enum NodeType {
   user(
     label: 'Requests',
+    symbol: '⊕',
     cost: 0,
     capacity: double.infinity,
     latencyMs: 0,
@@ -11,6 +12,7 @@ enum NodeType {
   ),
   lb(
     label: 'Load Balancer',
+    symbol: '⇌',
     cost: 30,
     capacity: 60,
     latencyMs: 5,
@@ -19,6 +21,7 @@ enum NodeType {
   ),
   server(
     label: 'Server',
+    symbol: '▣',
     cost: 80,
     capacity: 15,
     latencyMs: 50,
@@ -27,6 +30,7 @@ enum NodeType {
   ),
   cache(
     label: 'Cache',
+    symbol: '⚡',
     cost: 50,
     capacity: 100,
     latencyMs: 2,
@@ -35,6 +39,7 @@ enum NodeType {
   ),
   db(
     label: 'Database',
+    symbol: '⛁',
     cost: 120,
     capacity: 8,
     latencyMs: 100,
@@ -44,6 +49,7 @@ enum NodeType {
 
   const NodeType({
     required this.label,
+    required this.symbol,
     required this.cost,
     required this.capacity,
     required this.latencyMs,
@@ -52,6 +58,7 @@ enum NodeType {
   });
 
   final String label;
+  final String symbol;
   final int cost;
   final double capacity;
   final int latencyMs;

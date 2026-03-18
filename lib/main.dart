@@ -321,39 +321,57 @@ class _NodeCard extends StatelessWidget {
     ].join(' · ');
 
     return Container(
-      width: 110,
+      width: 120,
       height: 80,
-      margin: const EdgeInsets.symmetric(horizontal: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: type.color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: type.color.withValues(alpha: 0.5), width: 1.5),
+        color: type.color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: type.color.withValues(alpha: 0.3), width: 1),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Row(
         children: [
-          Icon(type.icon, color: type.color, size: 20),
-          const SizedBox(height: 2),
-          Text(
-            type.label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+          // Symbol
+          SizedBox(
+            width: 40,
+            child: Center(
+              child: Text(
+                type.symbol,
+                style: TextStyle(fontSize: 22, color: type.color),
+              ),
             ),
-            textAlign: TextAlign.center,
           ),
-          if (statsLine.isNotEmpty)
-            Text(
-              statsLine,
-              style: const TextStyle(color: Colors.white38, fontSize: 9),
-            ),
-          Text(
-            type.cost > 0 ? '\$${type.cost}' : 'FREE',
-            style: TextStyle(
-              color: type.color,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
+          // Details
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    type.label,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (statsLine.isNotEmpty)
+                    Text(
+                      statsLine,
+                      style: const TextStyle(color: Colors.white38, fontSize: 9),
+                    ),
+                  Text(
+                    type.cost > 0 ? '\$${type.cost}' : 'FREE',
+                    style: TextStyle(
+                      color: type.color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

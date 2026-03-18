@@ -177,11 +177,30 @@ class SimulationEngine {
       return;
     }
 
-    // Cache hit uses per-request-type hit rate
-    if (node.type == NodeType.cache &&
-        _rng.nextDouble() < reqType.cacheHitRate) {
-      _startResponse(path, reqType);
-      return;
+    // Cache logic: warmth-based hit rate, writes invalidate
+    if (node.type == NodeType.cache) {
+      if (reqType == RequestType.write) {
+        // Writes invalidate the cache
+        for (final rt in RequestType.values) {
+          node.cacheWarmth[rt] =
+              (node.cacheWarmth[rt]! - GameConstants.cacheInvalidateRate)
+                  .clamp(0.0, 1.0);
+        }
+        // Writes pass through to DB
+      } else {
+        final warmth = node.cacheWarmth[reqType]!;
+        final effectiveHitRate = reqType.cacheHitRate * warmth;
+
+        // Warm up the cache for this request type
+        node.cacheWarmth[reqType] =
+            (warmth + GameConstants.cacheWarmRate).clamp(0.0, 1.0);
+
+        if (_rng.nextDouble() < effectiveHitRate) {
+          _startResponse(path, reqType);
+          return;
+        }
+        // Cache miss — falls through to forward to next node
+      }
     }
 
     final edge = _pickEdge(nodeId, outEdges);
