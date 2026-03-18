@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 abstract final class GameConstants {
   // Node rendering
   static const double nodeWidth = 120;
-  static const double nodeHeight = 80;
+  static const double nodeHeight = 96;
   static const double portRadius = 8;
 
   // Packet rendering

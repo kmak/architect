@@ -104,34 +104,53 @@ class SystemNode extends PositionComponent
     )..layout(maxWidth: GameConstants.nodeWidth - 16);
     tp.paint(canvas, Offset((size.x - tp.width) / 2, 12));
 
-    // Icon placeholder — type initial in a circle
-    final iconPaint = Paint()..color = data.type.color;
-    canvas.drawCircle(Offset(size.x / 2, 42), 12, iconPaint);
-    final iconTp = TextPainter(
+    // Capacity / latency stats
+    final isFinite = data.type.capacity != double.infinity;
+    final statsText = isFinite
+        ? '${data.type.capacity.toInt()} req/s  ${data.type.latencyMs}ms'
+        : '';
+    if (statsText.isNotEmpty) {
+      final statsTp = TextPainter(
+        text: TextSpan(
+          text: statsText,
+          style: const TextStyle(
+            color: Colors.white38,
+            fontSize: 9,
+          ),
+        ),
+        textDirection: ui.TextDirection.ltr,
+      )..layout(maxWidth: GameConstants.nodeWidth - 8);
+      statsTp.paint(canvas, Offset((size.x - statsTp.width) / 2, 28));
+    }
+
+    // Live load number
+    final loadText = '${data.currentLoad.toStringAsFixed(0)}'
+        '${isFinite ? ' / ${data.type.capacity.toInt()}' : ''}';
+    final loadColor = data.isOverloaded
+        ? const Color(0xFFE57373)
+        : Colors.white60;
+    final loadTp = TextPainter(
       text: TextSpan(
-        text: data.type.name.toUpperCase(),
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
+        text: loadText,
+        style: TextStyle(
+          color: loadColor,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
         ),
       ),
       textDirection: ui.TextDirection.ltr,
-    )..layout();
-    iconTp.paint(
-      canvas,
-      Offset(size.x / 2 - iconTp.width / 2, 42 - iconTp.height / 2),
-    );
+    )..layout(maxWidth: GameConstants.nodeWidth - 8);
+    loadTp.paint(canvas, Offset((size.x - loadTp.width) / 2, 42));
 
     // Load bar
-    final barY = size.y - 12.0;
+    final barY = size.y - 14.0;
     final barWidth = size.x - 16;
     final barRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(8, barY, barWidth, 6),
       const Radius.circular(3),
     );
     canvas.drawRRect(barRect, Paint()..color = Colors.white12);
-    if (data.type.capacity > 0) {
+    if (isFinite) {
       final fill = (data.currentLoad / data.type.capacity).clamp(0.0, 1.0);
       final fillColor =
           fill > 0.8 ? const Color(0xFFE57373) : const Color(0xFF81C784);

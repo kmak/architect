@@ -289,10 +289,16 @@ class _NodeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isFinite = type.capacity != double.infinity;
+    final statsLine = [
+      if (isFinite) '${type.capacity.toInt()} req/s',
+      if (type.latencyMs > 0) '${type.latencyMs}ms',
+    ].join(' · ');
+
     return Container(
-      width: 100,
-      height: 72,
-      margin: const EdgeInsets.symmetric(horizontal: 8),
+      width: 110,
+      height: 80,
+      margin: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
         color: type.color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(12),
@@ -301,8 +307,8 @@ class _NodeCard extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(type.icon, color: type.color, size: 24),
-          const SizedBox(height: 4),
+          Icon(type.icon, color: type.color, size: 20),
+          const SizedBox(height: 2),
           Text(
             type.label,
             style: const TextStyle(
@@ -312,8 +318,13 @@ class _NodeCard extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
           ),
+          if (statsLine.isNotEmpty)
+            Text(
+              statsLine,
+              style: const TextStyle(color: Colors.white38, fontSize: 9),
+            ),
           Text(
-            '\$${type.cost}',
+            type.cost > 0 ? '\$${type.cost}' : 'FREE',
             style: TextStyle(
               color: type.color,
               fontSize: 10,
